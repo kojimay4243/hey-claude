@@ -44,4 +44,4 @@ if len(sys.argv) > 1:                                     # 画面の写真
     try:
         subprocess.run(['google-chrome', '--headless', '--user-data-dir=' + D + '/ch', '--window-size=500,760', '--timeout=2500', '--screenshot=' + sys.argv[1], s.url], timeout=15, stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
     except subprocess.TimeoutExpired: print('写真は時間切れ')
-print('bad', bad); os._exit(bool(bad))
+print('bad', bad, flush=True); os._exit(bool(bad))
