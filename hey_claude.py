@@ -287,7 +287,7 @@ class Splitter:
             m = re.search(r"[。！？!?\n]+[」』）)]*|(?<=[^\d])\.\s", self.buf)
             if m and (m.end() < len(self.buf) or self.buf[m.end() - 1] in "。！？\n"):
                 cut = m.end()
-            elif self.first and (m2 := re.search(r"^.{9,}?、", self.buf)):
+            elif self.first and (m2 := re.search(r"^.{5,}?、", self.buf)):
                 cut = m2.end()
             elif len(self.buf) > 90 and (m3 := re.search(r"^.{40,}?、", self.buf)):
                 cut = m3.end()
@@ -418,11 +418,24 @@ def vv_find(name):
     return next((k for k in VV_STYLES if k.split("/")[0] == name), None)
 
 
+def yield_cpu():
+    """このスレッドだけ優先度を下げる。取り合いになったら、声を作る方を先に進める"""
+    try:
+        os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 5)
+    except OSError:
+        pass
+
+
 class ASR:
     def __init__(self, threads):
         import sherpa_onnx as so
         d = HOME / ASR_DIR
-        self.r = so.OfflineRecognizer.from_nemo_ctc(str(d / "model.int8.onnx"), str(d / "tokens.txt"), num_threads=threads)
+
+        def load():                                    # 計算用のスレッドは、作った側の優先度を受け継ぐ
+            yield_cpu()
+            self.r = so.OfflineRecognizer.from_nemo_ctc(str(d / "model.int8.onnx"), str(d / "tokens.txt"), num_threads=threads)
+        with concurrent.futures.ThreadPoolExecutor(1) as p:
+            p.submit(load).result()
 
     def __call__(self, pcm) -> str:
         import numpy as np
@@ -798,7 +811,9 @@ class Speaker:
             pcm, rate = None, 0
             if t is not None:
                 try:
+                    t0 = time.time()
                     pcm, rate = self.tts(t)
+                    log(f"声: {len(pcm) / rate:.1f}秒分を{time.time() - t0:.1f}秒で作った")
                 except Exception as e:
                     log("読み上げの合成に失敗:", e)
             self.audio.put((g, t, pcm, rate))
@@ -1297,7 +1312,7 @@ class Brain:
         c.sample_rate = SR
         self.vad = so.VoiceActivityDetector(c, buffer_size_in_seconds=30)
         self.vad2 = so.VoiceActivityDetector(c, buffer_size_in_seconds=30)   # 読み上げに重なった声を見つける用
-        self.pool = concurrent.futures.ThreadPoolExecutor(1)
+        self.pool = concurrent.futures.ThreadPoolExecutor(1, initializer=yield_cpu)
         self.mode, self.until = "idle", 0.0            # idle / wait / follow / think / speak
         self.gen, self.running = 0, True
         self.free = bool(settings().get("talk"))      # 「会話」: 名前を呼ばれなくても聞く
@@ -1483,6 +1498,11 @@ class Brain:
             self.last_text, self.job = text, None
         busy = self.job is not None
         first, every = (0.45, 0.3) if self.over and not self.hit else (0.6, 1.0 if full else 0.5)
+        loose = full and not self.woke                 # まわりの話を何度も頭から読み直すと、声を作る分のCPUが無くなる
+        if loose:
+            every = 1.5 if n * dt < 6 and not self.replying() else 99
+        elif self.over and not self.hit and n * dt > 3:
+            every = 1.0
         if talk and not busy and self.voiced * dt >= first and (n - self.partial_at) * dt >= every:
             self.decode(full)
         silence = self.quiet * dt
@@ -1492,7 +1512,7 @@ class Brain:
             self.utt = self.utt[-int(6 / dt):]
             self.partial_at = 0
         need = self.cfg.end_silence if full else 0.3 if self.over else 0.45
-        if full and silence >= 0.2 and not busy and self.partial_at < n - self.quiet + 1:
+        if full and silence >= (0.4 if loose else 0.2) and not (loose and self.replying()) and not busy and self.partial_at < n - self.quiet + 1:
             self.decode(full)                              # 黙った瞬間に先読みしておく
         if silence < need and n * dt < most:
             return
@@ -1516,6 +1536,9 @@ class Brain:
         self.spk.hold = 0.0
 
     last_text, near, calm, deaf = ("", ""), 0, True, False
+
+    def replying(self):
+        return self.mode in ("think", "speak") or self.spk.busy
 
     def decode(self, full=False):
         self.partial_at = self.job_len = len(self.utt)
