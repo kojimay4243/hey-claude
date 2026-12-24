@@ -1633,7 +1633,9 @@ class Brain:
         text = f"{q}\n\n（{time.strftime('%Y-%m-%d %H:%M')}。{note}）"
         imgs = [j for _, j in shots]
         kb = sum(map(len, imgs)) / 1024
-        log(f"送信: 「{q}」" + (f" + 静止画{len(imgs)}枚 ({kb:.0f}KB)" if imgs else "（文字だけ）"))
+        line = f"送信: 「{q}」" + (f" + 静止画{len(imgs)}枚 ({kb:.0f}KB)" if imgs else "（文字だけ）")
+        if not free:                                   # まわりの会話は、答えると決まるまで記録に書かない
+            log(line)
         if again and not free:
             self.ui("drop")
         if not free:
@@ -1647,6 +1649,7 @@ class Brain:
             if free and not said.get("shown"):
                 said["shown"] = True
                 self.judging, self.backlog = False, ()
+                log(line)
                 self.set("think")
                 self.ui("sent", (q, imgs))
 

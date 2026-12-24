@@ -3,7 +3,7 @@ import sys, os, time, tempfile, argparse, json
 os.environ['XDG_CONFIG_HOME'] = tempfile.mkdtemp()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/..')
 import numpy as np, hey_claude as M
-M.log = lambda *a: None
+logs = []; M.log = lambda *a: logs.append(' '.join(map(str, a)))
 bad = 0; asked = []; said = []; cuts = []; ui = []; hold = []
 def ck(n, ok, info=''):
     global bad; bad += not ok; print('OK ' if ok else 'NG ', n, info, flush=True)
@@ -76,4 +76,5 @@ clear(); n = feed('東京から大阪まで新幹線で何時間かかるか教�
 clear(); n = feed('東京の天気を知りたいんだけど、そのあと大阪に行って、それから電車で京都に寄って、夜には名古屋でご飯を食べて帰る予定で、荷物も多いから、傘を持っていくかどうか教えてほしい'); until(lambda: said)
 ck('長い話も頭から届く', '東京' in asked[0][0] and '傘' in asked[-1][0], (round(n, 1), asked))
 b.set_free(False); clear(); feed('明日の天気を教えて'); time.sleep(.3); ck('オフに戻せば捨てる', not asked and M.settings()['talk'] is False, asked)
+ck('答えなかった言葉は記録に残さない', not any('定例会' in l for l in logs) and any('明日の天気' in l for l in logs))
 print('bad', bad, flush=True); os._exit(bool(bad))
