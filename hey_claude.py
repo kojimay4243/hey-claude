@@ -1816,7 +1816,7 @@ body[data-s=gone] #st i{background:var(--rec)}
 <p id="dm" role="status"></p><div class="row"><button class="chip" id="dx">閉じる</button><button id="dok">この声にする</button></div></dialog>
 <script>
 const $=i=>document.getElementById(i),K=new URLSearchParams(location.search).get('k'),
-S={load:['準備中','モデルを読み込んでいます'],idle:['待機中','呼ばれるまで、声も映像も外へ出ません'],hear:['聞いています','言い終わると Claude へ送ります'],wait:['どうぞ','質問を待っています'],follow:['続けてどうぞ','呼ばずにそのまま話せます'],think:['送って考え中','質問を Claude へ送りました'],speak:['話しています','「止めて」か「クロード」で止まります'],gone:['止まっています','アプリが動いていません']};
+S={load:['準備中','モデルを読み込んでいます'],idle:['待機中','呼ばれるまで、声も映像も外へ出ません'],hear:['聞いています','言い終わると Claude へ送ります'],wait:['どうぞ','質問を待っています'],follow:['続けてどうぞ','呼ばずにそのまま話せます'],think:['送って考え中','質問を Claude へ送りました'],speak:['話しています','「止めて」か「クロード」で止まります'],gone:['止まっています','この窓は閉じて大丈夫です']};
 const SEND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',STOP='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
 let st='load',hear=false,ai=null,cam=false,camOn=true,muted=false,rec=false,movie=false,talk=false;
 for(let i=0;i<14;i++)$('lv').append(document.createElement('u'));
@@ -1826,9 +1826,9 @@ function paint(){const s=hear&&st!='gone'?'hear':st,t=S[s];document.body.dataset
  $('mic').textContent=muted?'マイク切':'マイク';$('mic').className='chip'+(muted?' off':'');$('tk').textContent=talk?'● 会話中':'会話';$('tk').className='chip'+(talk?' rec':'');$('tk').setAttribute('aria-pressed',talk);$('mov').textContent=movie?'● ビデオ中':'ビデオ';$('mov').className='chip'+(movie?' rec':'');$('mov').setAttribute('aria-pressed',movie);const cr=rec&&!movie;$('cam').textContent=cr?'● 撮影中':camOn?'カメラ':'カメラ切';$('cam').className='chip'+(cr?' rec':camOn?'':' off')}
 const down=()=>{const m=document.querySelector('main');m.scrollTop=m.scrollHeight};
 function add(m){$('hello')?.remove();const d=document.createElement('div');if(m.r=='me'){d.className='me';if(m.p.length){const p=document.createElement('div');p.className='pics';for(const x of m.p){const i=new Image;i.alt='送った静止画';i.src='data:image/jpeg;base64,'+x;i.onload=down;p.append(i)}d.append(p)}const t=document.createElement('div');t.className='t';t.textContent=m.t;d.append(t);const c=document.createElement('div');c.className='cap';c.textContent=m.p.length?`静止画${m.p.length}枚と一緒に送った`:'文字だけ送った';d.append(c)}else{d.className='ai'+(m.cut?' cut':'');d.textContent=m.t;ai=d}$('log').append(d);down()}
-const H={hello(v){$('log').querySelectorAll('.me,.ai').forEach(e=>e.remove());v.log.forEach(add);if(v.voice)H.voice(v.voice);muted=v.muted;camOn=v.cam;st=v.state;rec=v.rec;movie=v.movie;talk=v.talk;hear=v.hear;$('warn').textContent=v.warn},
+const H={hello(v){document.title='@APP@';$('log').querySelectorAll('.me,.ai').forEach(e=>e.remove());v.log.forEach(add);if(v.voice)H.voice(v.voice);muted=v.muted;camOn=v.cam;st=v.state;rec=v.rec;movie=v.movie;talk=v.talk;hear=v.hear;$('warn').textContent=v.warn},
  voice(v){vo=v;$('cr').textContent=v.credit?'読み上げ '+v.credit:'';if(!$('who').options.length){const g={};for(const k in v.need){const[w,t]=k.split('/');(g[w]??=[]).push(t)}g['控えの声']=['Supertonic'];vg=g;for(const w in g)$('who').add(new Option(w,w));pick(v.cur=='控え'?'四国めたん/ノーマル':v.cur)}dlg()},
- state(v){st=v},hearing(v){hear=v;$('q').placeholder=v?'…':'声でも文字でも聞けます'},heard(v){$('q').placeholder=v||(hear?'…':'声でも文字でも聞けます')},cam(v){rec=v},movie(v){movie=v},talk(v){talk=v},warn(v){$('warn').textContent=v},msg:add,
+ state(v){st=v},hearing(v){hear=v;$('q').placeholder=v?'…':'声でも文字でも聞けます'},heard(v){$('q').placeholder=v||(hear?'…':'声でも文字でも聞けます')},cam(v){rec=v},movie(v){movie=v},talk(v){talk=v},bye(){es.close();gone();window.close()},warn(v){$('warn').textContent=v},msg:add,
  text(v){if(ai){ai.textContent+=v;down()}},drop(){const r=$('log');r.lastElementChild?.remove();r.lastElementChild?.remove()},cut(){if(ai)ai.classList.add('cut')},sw(v){muted=v.muted;camOn=v.cam},
  level(v){const u=$('lv').children;for(let i=0;i<u.length;i++)u[i].style.height=4+Math.min(18,v*(.5+.5*Math.sin(i*1.7+performance.now()/90))*60)+'px'}};
 let vo=null,vg={};
@@ -1838,7 +1838,8 @@ function pick(id){const[w,t]=id=='控え'?['控えの声','Supertonic']:id.split
 function dlg(){if(!vo)return;const i=vid(),x=i!='控え',mb=x?vo.need[i]:0;$('tl').href=vo.terms;$('terms').hidden=!x||vo.agreed;$('dm').textContent=vo.busy||(i==vo.cur?'いまの声です':mb?`初めてなので約${mb}MBを取ってきます`:'');$('dok').disabled=!!vo.busy||i==vo.cur||(x&&!vo.agreed&&!$('ag').checked)}
 $('vo').onclick=()=>{if(vo){pick(vo.cur=='控え'?'四国めたん/ノーマル':vo.cur);dlg();$('dlg').showModal()}};$('dx').onclick=()=>$('dlg').close();$('who').onchange=()=>{styles();dlg()};$('sty').onchange=dlg;$('ag').onchange=dlg;
 $('dok').onclick=()=>{$('dok').disabled=true;post('voice',{id:vid(),agree:$('ag').checked})};
-const es=new EventSource('/ev?k='+K);es.onmessage=e=>{const m=JSON.parse(e.data);H[m[0]]?.(m[1]);if(m[0]!='level')paint()};es.onerror=()=>{st='gone';hear=rec=false;paint()};
+const es=new EventSource('/ev?k='+K);es.onmessage=e=>{const m=JSON.parse(e.data);H[m[0]]?.(m[1]);if(m[0]!='level')paint()};es.onerror=gone;
+function gone(){st='gone';hear=rec=movie=talk=false;document.title='（終了）@APP@';paint()}
 function send(){const t=$('q').value.trim();if(!t)return;$('q').value='';grow();post('ask',t)}
 function grow(){$('q').style.height='27px';$('q').style.height=$('q').scrollHeight+'px'}
 $('q').oninput=grow;$('q').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}};
@@ -2163,6 +2164,9 @@ def main():
     box = {}
 
     def quit_():
+        if isinstance(ui, Screen) and ui.clients:
+            ui.push("bye", None)                         # 開いている窓は自分で閉じる
+            time.sleep(0.3)
         if "b" in box:
             box["b"].close()
 
