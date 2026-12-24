@@ -2164,6 +2164,11 @@ def main():
     box = {}
 
     def quit_():
+        t = threading.Timer(3, os._exit, (0,))           # 片付けが詰まっても、必ず終わる
+        t.daemon = True
+        t.start()
+        if isinstance(ui, Screen):
+            ui.brain = None                              # 終わりかけの窓のボタンで、設定を変えさせない
         if isinstance(ui, Screen) and ui.clients:
             ui.push("bye", None)                         # 開いている窓は自分で閉じる
             time.sleep(0.3)
